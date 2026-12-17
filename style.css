@@ -470,35 +470,46 @@ textarea { font-family: inherit; }
 
 .app-footer {
   margin-top: auto;
-  padding: 14px 22px 24px;
+  padding: 12px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
   text-align: center;
-  border-top: 1px solid rgba(233, 228, 216, 0.06);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  color: var(--moonlight-dim);
+  line-height: 1.25;
 }
 
 .app-footer__creator {
-  font-family: var(--serif);
-  font-size: 12px;
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 400;
   color: var(--moonlight-dim);
-  letter-spacing: 0.08em;
-  margin: 0 0 6px;
+  letter-spacing: 0;
 }
 
-.app-footer__youtube {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-  color: var(--brass);
+.app-footer__youtube,
+.app-footer__youtube:link,
+.app-footer__youtube:visited {
+  display: inline-block;
+  margin: 0;
+  padding: 0;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--moonlight-dim);
   text-decoration: none;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(201, 162, 75, 0.08);
-  border: 1px solid rgba(201, 162, 75, 0.22);
-  transition: background 0.2s, color 0.2s;
+  background: none;
+  border: none;
+  letter-spacing: 0;
+  transition: color 0.2s, opacity 0.2s;
 }
 
 .app-footer__youtube:hover,
 .app-footer__youtube:active {
-  background: rgba(201, 162, 75, 0.16);
-  color: var(--brass-strong);
+  color: var(--moonlight);
+  opacity: 0.9;
 }
