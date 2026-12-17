@@ -108,8 +108,14 @@
       target="_blank"
       rel="noopener noreferrer"
     >
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-        <path d="M21.8 8.001a2.75 2.75 0 0 0-1.936-1.947C18.155 5.6 12 5.6 12 5.6s-6.155 0-7.864.454A2.75 2.75 0 0 0 2.2 8.001 28.6 28.6 0 0 0 1.75 12a28.6 28.6 0 0 0 .45 3.999 2.75 2.75 0 0 0 1.936 1.947C5.845 18.4 12 18.4 12 18.4s6.155 0 7.864-.454a2.75 2.75 0 0 0 1.936-1.947A28.6 28.6 0 0 0 22.25 12a28.6 28.6 0 0 0-.45-3.999zM10 14.85V9.15L15.1 12 10 14.85z" fill="currentColor"/>
+      <svg class="app-footer__yt-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <defs>
+          <mask id="yt-play-cut">
+            <rect width="24" height="24" fill="#fff"/>
+            <polygon points="10,8.8 15.8,12 10,15.2" fill="#000"/>
+          </mask>
+        </defs>
+        <rect x="2" y="5" width="20" height="14" rx="4" ry="4" fill="currentColor" mask="url(#yt-play-cut)"/>
       </svg>
       <span>Youtube(유튜브)</span>
     </a>
