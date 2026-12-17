@@ -530,3 +530,219 @@ textarea { font-family: inherit; }
   color: var(--moonlight);
   opacity: 0.9;
 }
+
+/* ---------- 경전 ---------- */
+.sutra-cats {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 16px;
+  scrollbar-width: none;
+}
+.sutra-cats::-webkit-scrollbar { display: none; }
+
+.sutra-cat-btn {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--moonlight-dim);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  transition: all 0.2s;
+}
+.sutra-cat-btn.active {
+  background: rgba(201, 162, 75, 0.16);
+  border-color: var(--brass);
+  color: var(--brass-strong);
+  font-weight: 600;
+}
+
+.sutra-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sutra-card {
+  width: 100%;
+  text-align: left;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.sutra-card:active {
+  transform: scale(0.985);
+  border-color: var(--brass);
+}
+
+.sutra-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.sutra-card__title {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--moonlight);
+  margin: 0;
+}
+.sutra-card__badge {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--jade-dim);
+  background: rgba(110, 148, 132, 0.14);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.sutra-card__hanja {
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--brass);
+  margin: 0 0 8px;
+  letter-spacing: 0.03em;
+}
+.sutra-card__summary {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--moonlight-dim);
+  margin: 0;
+  word-break: keep-all;
+}
+
+/* 상세 뷰 */
+.sutra-detail-head {
+  min-width: 0;
+}
+.sutra-detail-head h2 {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+.sutra-detail-hanja {
+  font-family: var(--serif);
+  font-size: 11.5px;
+  color: var(--brass);
+  margin: 2px 0 0;
+  letter-spacing: 0.03em;
+}
+.sutra-detail-summary {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--moonlight-dim);
+  margin: -10px 0 18px;
+  word-break: keep-all;
+}
+
+.sutra-mode-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  margin-bottom: 18px;
+}
+.sutra-mode-btn {
+  flex: 1;
+  padding: 9px 6px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: var(--moonlight-dim);
+  transition: all 0.2s;
+}
+.sutra-mode-btn.active {
+  background: rgba(201, 162, 75, 0.2);
+  color: var(--brass-strong);
+  font-weight: 600;
+}
+
+.sutra-verses {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sutra-verse {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+}
+.sutra-verse__label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--jade-dim);
+  letter-spacing: 0.04em;
+  margin: 0 0 12px;
+}
+
+/* 음 + 한자 짝 정렬 */
+.sutra-pairs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  align-items: flex-start;
+}
+.sutra-pair {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.sutra-pair__reading {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--moonlight);
+  line-height: 1.35;
+}
+.sutra-pair__hanja {
+  font-family: var(--serif);
+  font-size: 13.5px;
+  color: var(--brass-strong);
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+}
+
+.sutra-korean {
+  font-family: var(--serif);
+  font-size: 15.5px;
+  line-height: 1.78;
+  color: var(--moonlight);
+  margin: 0;
+  word-break: keep-all;
+}
+.sutra-pairs + .sutra-korean {
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px dashed var(--line);
+  font-size: 14.2px;
+  color: rgba(236, 231, 218, 0.88);
+}
+
+.sutra-archive-wrap {
+  margin: 22px 0 4px;
+  text-align: center;
+}
+.sutra-archive-link,
+.sutra-archive-link:link,
+.sutra-archive-link:visited {
+  font-size: 11.5px;
+  color: var(--moonlight-dim);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(236, 231, 218, 0.25);
+  padding-bottom: 1px;
+}
+.sutra-archive-link:hover,
+.sutra-archive-link:active {
+  color: var(--brass-strong);
+  border-bottom-color: var(--brass-strong);
+}
