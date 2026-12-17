@@ -2,12 +2,23 @@
   "use strict";
 
   const STORAGE_KEY = "maeumgyeol_library_v1";
-  const RECENT_KEY = "maeumgyeol_recent_v1";
+  const RECENT_KEY = "maeumgyeol_recent_v2";
 
   const els = {
     home: document.getElementById("screen-home"),
     reveal: document.getElementById("screen-reveal"),
     library: document.getElementById("screen-library"),
+    sutras: document.getElementById("screen-sutras"),
+    sutrasListView: document.getElementById("sutras-list-view"),
+    sutrasDetailView: document.getElementById("sutras-detail-view"),
+    sutraCats: document.getElementById("sutra-cats"),
+    sutraList: document.getElementById("sutra-list"),
+    btnSutrasBack: document.getElementById("btn-sutras-back"),
+    btnSutraDetailBack: document.getElementById("btn-sutra-detail-back"),
+    sutraDetailTitle: document.getElementById("sutra-detail-title"),
+    sutraDetailHanja: document.getElementById("sutra-detail-hanja"),
+    sutraDetailSummary: document.getElementById("sutra-detail-summary"),
+    sutraVerses: document.getElementById("sutra-verses"),
     moodGrid: document.getElementById("mood-grid"),
     btnDraw: document.getElementById("btn-draw"),
     btnBack: document.getElementById("btn-back"),
@@ -18,9 +29,11 @@
     btnLibraryBack: document.getElementById("btn-library-back"),
     tabHome: document.getElementById("tab-home"),
     tabLibraryNav: document.getElementById("tab-library-nav"),
+    tabSutras: document.getElementById("tab-sutras"),
     quoteMoodTag: document.getElementById("quote-mood-tag"),
     quoteText: document.getElementById("quote-text"),
     quoteSource: document.getElementById("quote-source"),
+    quoteMeaning: document.getElementById("quote-meaning"),
     reflectText: document.getElementById("reflect-text"),
     journalInput: document.getElementById("journal-input"),
     ensoWrap: document.getElementById("enso-wrap"),
@@ -34,6 +47,11 @@
   let selectedMood = null;
   let currentQuote = null;
   let currentQuoteKey = null;
+
+  // 경전 상태
+  let selectedSutraCat = "전체";
+  let currentSutra = null;
+  let currentSutraMode = "original"; // "original" | "korean" | "both"
 
   // ---------- 유틸 ----------
   function loadLibrary() {
@@ -50,10 +68,15 @@
   function saveRecent(list) {
     localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(-12)));
   }
-  function quoteKey(q) { return q.mood + "::" + q.text.slice(0, 12); }
+  function quoteKey(q) { return q.mood + "::" + q.text.slice(0, 16); }
   function moodLabel(id) {
     const m = MOODS.find(m => m.id === id);
     return m ? m.label : id;
+  }
+  function escapeHtml(s) {
+    const d = document.createElement("div");
+    d.textContent = s == null ? "" : String(s);
+    return d.innerHTML;
   }
   function showToast(msg) {
     els.toast.textContent = msg;
@@ -90,7 +113,10 @@
     if (pool.length === 0) return null;
     const recent = loadRecent();
     let candidates = pool.filter(q => !recent.includes(quoteKey(q)));
-    if (candidates.length === 0) candidates = pool;
+    if (candidates.length === 0) {
+      candidates = pool.filter(q => quoteKey(q) !== currentQuoteKey);
+      if (candidates.length === 0) candidates = pool;
+    }
     const pick = candidates[Math.floor(Math.random() * candidates.length)];
     const key = quoteKey(pick);
     const r = loadRecent();
@@ -103,21 +129,23 @@
     currentQuote = q;
     currentQuoteKey = quoteKey(q);
     els.quoteMoodTag.textContent = moodLabel(q.mood);
-    els.quoteText.textContent = q.text;
+    els.quoteText.textContent = `“${q.text}”`;
     els.quoteSource.textContent = q.source;
+    els.quoteMeaning.textContent = q.meaning || "";
+    els.quoteMeaning.hidden = !q.meaning;
     els.reflectText.textContent = q.reflect;
     els.journalInput.value = "";
 
-    // 저장 여부 반영
     const lib = loadLibrary();
     const saved = lib.some(item => item.key === currentQuoteKey);
     setSavedState(saved, lib.find(item => item.key === currentQuoteKey));
 
-    // 선원상 애니메이션 재시작
     const oldSvg = els.ensoSvg;
     const newSvg = oldSvg.cloneNode(true);
     oldSvg.parentNode.replaceChild(newSvg, oldSvg);
     els.ensoSvg = newSvg;
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function setSavedState(saved, item) {
@@ -129,29 +157,46 @@
   }
 
   // ---------- 화면 전환 ----------
-  function goHome() {
+  function hideAllScreens() {
+    els.home.hidden = true;
     els.reveal.hidden = true;
     els.library.hidden = true;
+    els.sutras.hidden = true;
+  }
+  function goHome() {
+    hideAllScreens();
     els.home.hidden = false;
     els.tabbar.hidden = false;
     setActiveTab("home");
+    window.scrollTo({ top: 0 });
   }
   function goReveal() {
-    els.home.hidden = true;
-    els.library.hidden = true;
+    hideAllScreens();
     els.reveal.hidden = false;
   }
   function goLibrary() {
-    els.home.hidden = true;
-    els.reveal.hidden = true;
+    hideAllScreens();
     els.library.hidden = false;
     els.tabbar.hidden = false;
     setActiveTab("library");
     renderLibrary();
+    window.scrollTo({ top: 0 });
+  }
+  function goSutras() {
+    hideAllScreens();
+    els.sutras.hidden = false;
+    els.sutrasListView.hidden = false;
+    els.sutrasDetailView.hidden = true;
+    els.tabbar.hidden = false;
+    setActiveTab("sutras");
+    renderSutraCats();
+    renderSutraList();
+    window.scrollTo({ top: 0 });
   }
   function setActiveTab(name) {
     els.tabHome.classList.toggle("tab--active", name === "home");
     els.tabLibraryNav.classList.toggle("tab--active", name === "library");
+    els.tabSutras.classList.toggle("tab--active", name === "sutras");
   }
 
   // ---------- 서재 렌더 ----------
@@ -163,9 +208,10 @@
       const div = document.createElement("div");
       div.className = "library-item";
       div.innerHTML = `
-        <p class="library-item__tag">${moodLabel(item.mood)}</p>
-        <p class="library-item__text">${item.text}</p>
-        <p class="library-item__source">${item.source}</p>
+        <p class="library-item__tag">${escapeHtml(moodLabel(item.mood))}</p>
+        <p class="library-item__text">“${escapeHtml(item.text)}”</p>
+        <p class="library-item__source">${escapeHtml(item.source)}</p>
+        ${item.meaning ? `<p class="library-item__meaning">${escapeHtml(item.meaning)}</p>` : ""}
         ${item.journal ? `<p class="library-item__journal">${escapeHtml(item.journal)}</p>` : ""}
         <button class="library-item__remove" aria-label="삭제">×</button>
       `;
@@ -175,16 +221,100 @@
       els.libraryList.appendChild(div);
     });
   }
-  function escapeHtml(s) {
-    const d = document.createElement("div");
-    d.textContent = s;
-    return d.innerHTML;
-  }
   function removeFromLibrary(key) {
     const lib = loadLibrary().filter(i => i.key !== key);
     saveLibrary(lib);
     renderLibrary();
     if (currentQuoteKey === key) setSavedState(false);
+  }
+
+  // ---------- 경전 렌더 ----------
+  function renderSutraCats() {
+    if (typeof SUTRA_CATEGORIES === "undefined") return;
+    els.sutraCats.innerHTML = "";
+    SUTRA_CATEGORIES.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.className = "sutra-cat-btn" + (cat === selectedSutraCat ? " active" : "");
+      btn.textContent = cat;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(cat === selectedSutraCat));
+      btn.addEventListener("click", () => {
+        selectedSutraCat = cat;
+        renderSutraCats();
+        renderSutraList();
+      });
+      els.sutraCats.appendChild(btn);
+    });
+  }
+
+  function renderSutraList() {
+    if (typeof SUTRAS === "undefined") return;
+    const filtered = selectedSutraCat === "전체"
+      ? SUTRAS
+      : SUTRAS.filter(s => s.category === selectedSutraCat);
+    els.sutraList.innerHTML = "";
+    filtered.forEach(s => {
+      const btn = document.createElement("button");
+      btn.className = "sutra-card";
+      btn.innerHTML = `
+        <div class="sutra-card__top">
+          <p class="sutra-card__title">${escapeHtml(s.title)}</p>
+          <span class="sutra-card__badge">${escapeHtml(s.badge || s.category)}</span>
+        </div>
+        <p class="sutra-card__hanja">${escapeHtml(s.hanja)}</p>
+        <p class="sutra-card__summary">${escapeHtml(s.summary)}</p>
+      `;
+      btn.addEventListener("click", () => openSutra(s));
+      els.sutraList.appendChild(btn);
+    });
+  }
+
+  function openSutra(sutra) {
+    currentSutra = sutra;
+    els.sutraDetailTitle.textContent = sutra.title;
+    els.sutraDetailHanja.textContent = sutra.hanja;
+    els.sutraDetailSummary.textContent = sutra.summary;
+    els.sutrasListView.hidden = true;
+    els.sutrasDetailView.hidden = false;
+    updateSutraModeTabs();
+    renderSutraVerses();
+    window.scrollTo({ top: 0 });
+  }
+
+  function updateSutraModeTabs() {
+    document.querySelectorAll(".sutra-mode-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mode === currentSutraMode);
+    });
+  }
+
+  function renderSutraVerses() {
+    if (!currentSutra) return;
+    els.sutraVerses.innerHTML = "";
+    currentSutra.verses.forEach(v => {
+      const card = document.createElement("article");
+      card.className = "sutra-verse";
+      let html = "";
+      if (v.label) {
+        html += `<p class="sutra-verse__label">${escapeHtml(v.label)}</p>`;
+      }
+      if (currentSutraMode === "original" || currentSutraMode === "both") {
+        html += `<div class="sutra-pairs">`;
+        v.pairs.forEach(([reading, hanja]) => {
+          html += `
+            <span class="sutra-pair">
+              <span class="sutra-pair__reading">${escapeHtml(reading)}</span>
+              <span class="sutra-pair__hanja">${escapeHtml(hanja)}</span>
+            </span>
+          `;
+        });
+        html += `</div>`;
+      }
+      if (currentSutraMode === "korean" || currentSutraMode === "both") {
+        html += `<p class="sutra-korean">${escapeHtml(v.korean)}</p>`;
+      }
+      card.innerHTML = html;
+      els.sutraVerses.appendChild(card);
+    });
   }
 
   // ---------- 이벤트 ----------
@@ -201,6 +331,21 @@
   els.btnLibrary.addEventListener("click", goLibrary);
   els.tabHome.addEventListener("click", goHome);
   els.tabLibraryNav.addEventListener("click", goLibrary);
+  els.tabSutras.addEventListener("click", goSutras);
+  els.btnSutrasBack.addEventListener("click", goHome);
+  els.btnSutraDetailBack.addEventListener("click", () => {
+    els.sutrasDetailView.hidden = true;
+    els.sutrasListView.hidden = false;
+    window.scrollTo({ top: 0 });
+  });
+
+  document.querySelectorAll(".sutra-mode-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentSutraMode = btn.dataset.mode;
+      updateSutraModeTabs();
+      renderSutraVerses();
+    });
+  });
 
   els.btnAgain.addEventListener("click", () => {
     const q = pickQuote(selectedMood);
@@ -222,6 +367,7 @@
         mood: currentQuote.mood,
         text: currentQuote.text,
         source: currentQuote.source,
+        meaning: currentQuote.meaning || "",
         reflect: currentQuote.reflect,
         journal: els.journalInput.value.trim(),
         savedAt: Date.now(),
