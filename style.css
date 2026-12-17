@@ -494,7 +494,10 @@ textarea { font-family: inherit; }
 .app-footer__youtube,
 .app-footer__youtube:link,
 .app-footer__youtube:visited {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   margin: 0;
   padding: 0;
   font-family: var(--sans);
@@ -506,6 +509,11 @@ textarea { font-family: inherit; }
   border: none;
   letter-spacing: 0;
   transition: color 0.2s, opacity 0.2s;
+}
+
+.app-footer__youtube svg {
+  display: block;
+  flex-shrink: 0;
 }
 
 .app-footer__youtube:hover,
