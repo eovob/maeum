@@ -99,6 +99,64 @@
     </div>
   </section>
 
+  <!-- 경전 화면 -->
+  <section class="screen screen--sutras" id="screen-sutras" hidden>
+    <!-- 경전 목록 뷰 -->
+    <div id="sutras-list-view">
+      <header class="header header--sub">
+        <button class="icon-btn" id="btn-sutras-back" aria-label="홈으로 돌아가기">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2>경전</h2>
+        <span class="header-spacer"></span>
+      </header>
+
+      <div class="sutra-cats" id="sutra-cats" role="tablist" aria-label="경전 분류"></div>
+      <div class="sutra-list" id="sutra-list"></div>
+
+      <p class="sutra-archive-wrap">
+        <a
+          class="sutra-archive-link"
+          href="https://kabc.dongguk.edu/m/content/list?itemId=ABC_IT&cate=bookName"
+          target="_blank"
+          rel="noopener noreferrer"
+        >전체 원문 보기 · 동국대 불교학술원 아카이브 ↗</a>
+      </p>
+    </div>
+
+    <!-- 경전 상세 읽기 뷰 -->
+    <div id="sutras-detail-view" hidden>
+      <header class="header header--sub">
+        <button class="icon-btn" id="btn-sutra-detail-back" aria-label="경전 목록으로">
+          <svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="sutra-detail-head">
+          <h2 id="sutra-detail-title"></h2>
+          <p class="sutra-detail-hanja" id="sutra-detail-hanja"></p>
+        </div>
+      </header>
+
+      <p class="sutra-detail-summary" id="sutra-detail-summary"></p>
+
+      <div class="sutra-mode-tabs" role="tablist" aria-label="보기 방식">
+        <button class="sutra-mode-btn active" data-mode="original">원문 (음·한자)</button>
+        <button class="sutra-mode-btn" data-mode="korean">한글</button>
+        <button class="sutra-mode-btn" data-mode="both">함께 보기</button>
+      </div>
+
+      <div class="sutra-verses" id="sutra-verses"></div>
+
+      <p class="sutra-archive-wrap">
+        <a
+          class="sutra-archive-link"
+          href="https://kabc.dongguk.edu/m/content/list?itemId=ABC_IT&cate=bookName"
+          target="_blank"
+          rel="noopener noreferrer"
+        >전체 원문 보기 · 동국대 불교학술원 아카이브 ↗</a>
+      </p>
+    </div>
+  </section>
+
 <!-- 제작자 표기 및 유튜브 링크 -->
   <footer class="app-footer">
     <p class="app-footer__creator">계룡산 대원사</p>
