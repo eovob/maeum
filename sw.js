@@ -1,4 +1,4 @@
-const CACHE_NAME = "maeumgyeol-cache-v2";
+const CACHE_NAME = "maeumgyeol-cache-v3";
 const ASSETS = [
   "./",
   "./index.html",
