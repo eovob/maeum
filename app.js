@@ -446,7 +446,12 @@
         ${p.quoteText ? `<p class="community-card__quote">“${escapeHtml(p.quoteText)}” <small>${escapeHtml(p.source || "")}</small></p>` : ""}
         <p class="community-card__note">${escapeHtml(p.note)}</p>
         <div class="community-card__actions">
-          <button type="button" class="chip-btn community-like ${isLiked ? "is-liked" : ""}" data-id="${escapeHtml(p.id)}">
+          <button type="button" class="chip-btn community-like ${isLiked ? "is-liked" : ""}" data-id="${escapeHtml(p.id)}" aria-pressed="${isLiked}">
+            <svg class="community-like__icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+              <path d="M12 3.5c.8 0 1.5.6 1.8 1.5l1.6 5.2 2.9 3.6c1.2 1.5 1.1 3.7-.2 5.1L16.5 21H7.5l-1.6-1.1c-1.3-1.4-1.4-3.6-.2-5.1l2.9-3.6 1.6-5.2c.3-.9 1-1.5 1.8-1.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M12 3.8V19.5" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+              <path d="M9.6 12.2L12 14.4l2.4-2.2" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
             <span>합장·공감 ${Number(p.likes || 0)}</span>
           </button>
           ${!p.isSeed ? `<button type="button" class="community-delete" data-del="${escapeHtml(p.id)}">삭제</button>` : ""}
