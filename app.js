@@ -440,7 +440,7 @@
 
 ---
 
-### 최종 `index.html`
+### 2. `index.html`
 
 ```html
 <!DOCTYPE html>
@@ -661,7 +661,7 @@
 
 ---
 
-### 최종 `style.css`
+### 3. `style.css`
 
 ```css
 :root {
