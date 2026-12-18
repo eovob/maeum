@@ -3,6 +3,8 @@
 
   const STORAGE_KEY = "maeumgyeol_library_v1";
   const RECENT_KEY = "maeumgyeol_recent_v2";
+  const COMMUNITY_KEY = "maeumgyeol_community_v1";
+  const COMMUNITY_LIKES_KEY = "maeumgyeol_community_likes_v1";
 
   const els = {
     home: document.getElementById("screen-home"),
@@ -46,6 +48,31 @@
     tabCommunity: document.getElementById("tab-community"),
   };
 
+  const SEED_POSTS = [
+    {
+      id: "seed-1",
+      mood: "peaceful",
+      quoteText: "날마다 좋은 날이로다.",
+      source: "『벽암록』 제6칙",
+      note: "거창한 일 없어도 차 한 잔 마시는 시간이 제일 고요하네요.",
+      author: "산길객",
+      likes: 7,
+      createdAt: Date.now() - 3600 * 1000 * 5,
+      isSeed: true,
+    },
+    {
+      id: "seed-2",
+      mood: "anxious",
+      quoteText: "바람이 움직이는 것도 아니요 깃발이 움직이는 것도 아니며, 그대들의 마음이 움직이는 것이니라.",
+      source: "『육조단경』",
+      note: "내일 걱정 대신 오늘 호흡 세 번만 세어 보려 합니다.",
+      author: "연잎소리",
+      likes: 12,
+      createdAt: Date.now() - 3600 * 1000 * 2,
+      isSeed: true,
+    },
+  ];
+
   let selectedMood = null;
   let currentQuote = null;
   let currentQuoteKey = null;
@@ -53,6 +80,8 @@
   let selectedSutraCat = "전체";
   let currentSutra = null;
   let currentSutraMode = "original";
+
+  let selectedCommunityMood = "all";
 
   function loadLibrary() {
     try {
@@ -94,6 +123,35 @@
     els.toast.classList.add("show");
     clearTimeout(showToast._t);
     showToast._t = setTimeout(() => els.toast.classList.remove("show"), 1800);
+  }
+
+  function loadCommunityPosts() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(COMMUNITY_KEY));
+      if (Array.isArray(saved) && saved.length > 0) return saved;
+    } catch {}
+    return SEED_POSTS.slice();
+  }
+  function saveCommunityPosts(posts) {
+    try { localStorage.setItem(COMMUNITY_KEY, JSON.stringify(posts)); } catch {}
+  }
+  function loadLikedIds() {
+    try {
+      const ids = JSON.parse(localStorage.getItem(COMMUNITY_LIKES_KEY));
+      return Array.isArray(ids) ? ids : [];
+    } catch {
+      return [];
+    }
+  }
+  function saveLikedIds(ids) {
+    try { localStorage.setItem(COMMUNITY_LIKES_KEY, JSON.stringify(ids)); } catch {}
+  }
+  function formatRelativeTime(ts) {
+    const diffMin = Math.max(1, Math.floor((Date.now() - ts) / 60000));
+    if (diffMin < 60) return `${diffMin}분 전`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}시간 전`;
+    return `${Math.floor(diffHr / 24)}일 전`;
   }
 
   function renderMoodGrid() {
@@ -173,10 +231,10 @@
   }
 
   function hideAllScreens() {
-    els.home.hidden = true;
-    els.reveal.hidden = true;
-    els.library.hidden = true;
-    els.sutras.hidden = true;
+    if (els.home) els.home.hidden = true;
+    if (els.reveal) els.reveal.hidden = true;
+    if (els.library) els.library.hidden = true;
+    if (els.sutras) els.sutras.hidden = true;
     if (els.community) els.community.hidden = true;
   }
   function goHome() {
@@ -210,10 +268,19 @@
     renderSutraList();
     window.scrollTo({ top: 0 });
   }
-   function setActiveTab(name) {
-    els.tabHome.classList.toggle("tab--active", name === "home");
-    els.tabLibraryNav.classList.toggle("tab--active", name === "library");
-    els.tabSutras.classList.toggle("tab--active", name === "sutras");
+  function goCommunity() {
+    hideAllScreens();
+    if (els.community) els.community.hidden = false;
+    if (els.tabbar) els.tabbar.hidden = false;
+    setActiveTab("community");
+    renderCommunityFilters();
+    renderCommunityList();
+    window.scrollTo({ top: 0 });
+  }
+  function setActiveTab(name) {
+    if (els.tabHome) els.tabHome.classList.toggle("tab--active", name === "home");
+    if (els.tabLibraryNav) els.tabLibraryNav.classList.toggle("tab--active", name === "library");
+    if (els.tabSutras) els.tabSutras.classList.toggle("tab--active", name === "sutras");
     if (els.tabCommunity) els.tabCommunity.classList.toggle("tab--active", name === "community");
   }
 
@@ -334,6 +401,175 @@
     });
   }
 
+  function renderCommunityFilters() {
+    const wrap = document.getElementById("community-filters");
+    if (!wrap || typeof MOODS === "undefined") return;
+    const filters = [{ id: "all", label: "전체" }, ...MOODS];
+    wrap.innerHTML = "";
+    filters.forEach((f) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sutra-cat-btn" + (selectedCommunityMood === f.id ? " active" : "");
+      btn.textContent = f.label;
+      btn.addEventListener("click", () => {
+        selectedCommunityMood = f.id;
+        renderCommunityFilters();
+        renderCommunityList();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderCommunityList() {
+    const listEl = document.getElementById("community-list");
+    if (!listEl) return;
+    const likedIds = loadLikedIds();
+    const posts = loadCommunityPosts().filter(
+      (p) => selectedCommunityMood === "all" || p.mood === selectedCommunityMood
+    );
+
+    listEl.innerHTML = "";
+    if (posts.length === 0) {
+      listEl.innerHTML = `<div class="empty-state"><p>이 감정의 나눔이 아직 없어요.</p></div>`;
+      return;
+    }
+
+    posts.forEach((p) => {
+      const isLiked = likedIds.includes(p.id);
+      const article = document.createElement("article");
+      article.className = "community-card";
+      article.innerHTML = `
+        <div class="community-card__meta">
+          <span class="library-item__tag">${escapeHtml(moodLabel(p.mood))}</span>
+          <span class="community-card__time">${escapeHtml(p.author || "도반")} · ${formatRelativeTime(p.createdAt)}</span>
+        </div>
+        ${p.quoteText ? `<p class="community-card__quote">“${escapeHtml(p.quoteText)}” <small>${escapeHtml(p.source || "")}</small></p>` : ""}
+        <p class="community-card__note">${escapeHtml(p.note)}</p>
+        <div class="community-card__actions">
+          <button type="button" class="chip-btn community-like ${isLiked ? "is-liked" : ""}" data-id="${escapeHtml(p.id)}">
+            <span>합장·공감 ${Number(p.likes || 0)}</span>
+          </button>
+          ${!p.isSeed ? `<button type="button" class="community-delete" data-del="${escapeHtml(p.id)}">삭제</button>` : ""}
+        </div>
+      `;
+
+      article.querySelector(".community-like").addEventListener("click", () => {
+        const all = loadCommunityPosts();
+        const target = all.find((item) => item.id === p.id);
+        if (!target) return;
+        const nextLiked = loadLikedIds();
+        const idx = nextLiked.indexOf(p.id);
+        if (idx >= 0) {
+          nextLiked.splice(idx, 1);
+          target.likes = Math.max(0, Number(target.likes || 0) - 1);
+        } else {
+          nextLiked.push(p.id);
+          target.likes = Number(target.likes || 0) + 1;
+        }
+        saveLikedIds(nextLiked);
+        saveCommunityPosts(all);
+        renderCommunityList();
+      });
+
+      const delBtn = article.querySelector(".community-delete");
+      if (delBtn) {
+        delBtn.addEventListener("click", () => {
+          const next = loadCommunityPosts().filter((item) => item.id !== p.id);
+          saveCommunityPosts(next);
+          renderCommunityList();
+          showToast("나눔 글을 지웠어요");
+        });
+      }
+
+      listEl.appendChild(article);
+    });
+  }
+
+  async function shareQuoteText(q) {
+    if (!q) {
+      showToast("먼저 구절을 하나 뽑아보세요");
+      return;
+    }
+    const text = `“${q.text}” — ${q.source}\n#마음결 #계룡산대원사`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "마음결", text });
+        return;
+      } catch {}
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast("구절을 복사했어요");
+    } catch {
+      showToast("복사를 지원하지 않는 환경이에요");
+    }
+  }
+
+  function bindCommunityEvents() {
+    const btnBack = document.getElementById("btn-community-back");
+    const input = document.getElementById("community-input");
+    const countEl = document.getElementById("community-count");
+    const btnFill = document.getElementById("btn-fill-current-quote");
+    const btnShare = document.getElementById("btn-share-current-quote");
+    const btnPost = document.getElementById("btn-community-post");
+
+    if (els.tabCommunity) els.tabCommunity.addEventListener("click", goCommunity);
+    if (btnBack) btnBack.addEventListener("click", goHome);
+
+    if (input && countEl) {
+      input.addEventListener("input", () => {
+        countEl.textContent = `${input.value.length} / 140`;
+      });
+    }
+
+    if (btnFill) {
+      btnFill.addEventListener("click", () => {
+        if (!currentQuote) {
+          showToast("오늘 화면에서 구절을 먼저 받아보세요");
+          return;
+        }
+        if (input && !input.value.trim()) {
+          input.value = `“${currentQuote.text.slice(0, 48)}” 마음에 남네요.`;
+          if (countEl) countEl.textContent = `${input.value.length} / 140`;
+        }
+        showToast("현재 구절 기준으로 나눔을 준비했어요");
+      });
+    }
+
+    if (btnShare) {
+      btnShare.addEventListener("click", () => shareQuoteText(currentQuote));
+    }
+
+    if (btnPost && input) {
+      btnPost.addEventListener("click", () => {
+        const note = input.value.trim();
+        if (!note) {
+          showToast("짧은 감상을 한 줄 적어주세요");
+          return;
+        }
+        const posts = loadCommunityPosts();
+        posts.unshift({
+          id: "post-" + Date.now(),
+          mood: (currentQuote && currentQuote.mood) || selectedMood || "peaceful",
+          quoteText: currentQuote ? currentQuote.text : "",
+          source: currentQuote ? currentQuote.source : "",
+          note,
+          author: "나의 나눔",
+          likes: 0,
+          createdAt: Date.now(),
+          isSeed: false,
+        });
+        saveCommunityPosts(posts);
+        input.value = "";
+        if (countEl) countEl.textContent = "0 / 140";
+        selectedCommunityMood = "all";
+        renderCommunityFilters();
+        renderCommunityList();
+        showToast("한 줄 나눔을 올렸어요");
+      });
+    }
+  }
+
   if (els.btnDraw) {
     els.btnDraw.addEventListener("click", () => {
       if (!selectedMood) return;
@@ -426,6 +662,7 @@
   });
 
   renderMoodGrid();
+  bindCommunityEvents();
 
   const isKakaoInApp = /KAKAOTALK/i.test(navigator.userAgent || "");
   if ("serviceWorker" in navigator && !isKakaoInApp) {
