@@ -5,6 +5,8 @@
   const RECENT_KEY = "maeumgyeol_recent_v2";
   const COMMUNITY_KEY = "maeumgyeol_community_v1";
   const COMMUNITY_LIKES_KEY = "maeumgyeol_community_likes_v1";
+  const COMMUNITY_COOLDOWN_KEY = "maeumgyeol_community_last_post_v1";
+  const COMMUNITY_COOLDOWN_MS = 60 * 1000;
 
   const els = {
     home: document.getElementById("screen-home"),
@@ -82,6 +84,7 @@
   let currentSutraMode = "original";
 
   let selectedCommunityMood = "all";
+  let communityCache = null;
 
   function loadLibrary() {
     try {
@@ -152,6 +155,31 @@
     const diffHr = Math.floor(diffMin / 60);
     if (diffHr < 24) return `${diffHr}시간 전`;
     return `${Math.floor(diffHr / 24)}일 전`;
+  }
+
+  function mergePostsWithFallback(remotePosts) {
+    const localPosts = loadCommunityPosts().filter((p) => !p.isSeed);
+    if (!Array.isArray(remotePosts) || remotePosts.length === 0) {
+      return loadCommunityPosts();
+    }
+    const remoteIds = new Set(remotePosts.map((p) => p.id));
+    const extras = localPosts.filter((p) => !remoteIds.has(p.id));
+    return [...remotePosts, ...extras];
+  }
+
+  async function refreshCommunityPosts() {
+    if (window.MaeumgyeolFirebase && typeof window.MaeumgyeolFirebase.fetchPosts === "function") {
+      try {
+        const remote = await window.MaeumgyeolFirebase.fetchPosts(30);
+        communityCache = mergePostsWithFallback(remote);
+        saveCommunityPosts(communityCache);
+        return communityCache;
+      } catch {
+        // 오프라인·규칙 대기 시 로컬 캐시/시드로 폴백
+      }
+    }
+    communityCache = loadCommunityPosts();
+    return communityCache;
   }
 
   function renderMoodGrid() {
@@ -268,7 +296,7 @@
     renderSutraList();
     window.scrollTo({ top: 0 });
   }
-  function goCommunity() {
+  async function goCommunity() {
     hideAllScreens();
     if (els.community) els.community.hidden = false;
     if (els.tabbar) els.tabbar.hidden = false;
@@ -276,6 +304,8 @@
     renderCommunityFilters();
     renderCommunityList();
     window.scrollTo({ top: 0 });
+    await refreshCommunityPosts();
+    renderCommunityList();
   }
   function setActiveTab(name) {
     if (els.tabHome) els.tabHome.classList.toggle("tab--active", name === "home");
@@ -424,7 +454,8 @@
     const listEl = document.getElementById("community-list");
     if (!listEl) return;
     const likedIds = loadLikedIds();
-    const posts = loadCommunityPosts().filter(
+    const sourcePosts = Array.isArray(communityCache) ? communityCache : loadCommunityPosts();
+    const posts = sourcePosts.filter(
       (p) => selectedCommunityMood === "all" || p.mood === selectedCommunityMood
     );
 
@@ -459,7 +490,7 @@
       `;
 
       article.querySelector(".community-like").addEventListener("click", () => {
-        const all = loadCommunityPosts();
+        const all = Array.isArray(communityCache) ? communityCache.slice() : loadCommunityPosts();
         const target = all.find((item) => item.id === p.id);
         if (!target) return;
         const nextLiked = loadLikedIds();
@@ -472,6 +503,7 @@
           target.likes = Number(target.likes || 0) + 1;
         }
         saveLikedIds(nextLiked);
+        communityCache = all;
         saveCommunityPosts(all);
         renderCommunityList();
       });
@@ -479,7 +511,9 @@
       const delBtn = article.querySelector(".community-delete");
       if (delBtn) {
         delBtn.addEventListener("click", () => {
-          const next = loadCommunityPosts().filter((item) => item.id !== p.id);
+          const base = Array.isArray(communityCache) ? communityCache : loadCommunityPosts();
+          const next = base.filter((item) => item.id !== p.id);
+          communityCache = next;
           saveCommunityPosts(next);
           renderCommunityList();
           showToast("나눔 글을 지웠어요");
@@ -546,14 +580,21 @@
     }
 
     if (btnPost && input) {
-      btnPost.addEventListener("click", () => {
+      btnPost.addEventListener("click", async () => {
         const note = input.value.trim();
         if (!note) {
           showToast("짧은 감상을 한 줄 적어주세요");
           return;
         }
-        const posts = loadCommunityPosts();
-        posts.unshift({
+        const lastTs = Number(localStorage.getItem(COMMUNITY_COOLDOWN_KEY) || 0);
+        const remainSec = Math.ceil((COMMUNITY_COOLDOWN_MS - (Date.now() - lastTs)) / 1000);
+        if (remainSec > 0) {
+          showToast(`${remainSec}초 뒤에 다시 올릴 수 있어요`);
+          return;
+        }
+
+        btnPost.disabled = true;
+        const draft = {
           id: "post-" + Date.now(),
           mood: (currentQuote && currentQuote.mood) || selectedMood || "peaceful",
           quoteText: currentQuote ? currentQuote.text : "",
@@ -563,13 +604,30 @@
           likes: 0,
           createdAt: Date.now(),
           isSeed: false,
-        });
-        saveCommunityPosts(posts);
+        };
+
+        let savedEntry = draft;
+        if (window.MaeumgyeolFirebase && typeof window.MaeumgyeolFirebase.createPost === "function") {
+          try {
+            savedEntry = await window.MaeumgyeolFirebase.createPost(draft);
+          } catch {
+            showToast("연결이 불안정해 내 기기에 먼저 저장했어요");
+          }
+        }
+
+        try { localStorage.setItem(COMMUNITY_COOLDOWN_KEY, String(Date.now())); } catch {}
+
+        const base = Array.isArray(communityCache) ? communityCache.slice() : loadCommunityPosts();
+        base.unshift(savedEntry);
+        communityCache = base;
+        saveCommunityPosts(base);
+
         input.value = "";
         if (countEl) countEl.textContent = "0 / 140";
         selectedCommunityMood = "all";
         renderCommunityFilters();
         renderCommunityList();
+        btnPost.disabled = false;
         showToast("한 줄 나눔을 올렸어요");
       });
     }
