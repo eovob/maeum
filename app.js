@@ -42,6 +42,8 @@
     libraryEmpty: document.getElementById("library-empty"),
     toast: document.getElementById("toast"),
     tabbar: document.getElementById("tabbar"),
+    community: document.getElementById("screen-community"),
+    tabCommunity: document.getElementById("tab-community"),
   };
 
   let selectedMood = null;
@@ -171,10 +173,11 @@
   }
 
   function hideAllScreens() {
-    if (els.home) els.home.hidden = true;
-    if (els.reveal) els.reveal.hidden = true;
-    if (els.library) els.library.hidden = true;
-    if (els.sutras) els.sutras.hidden = true;
+    els.home.hidden = true;
+    els.reveal.hidden = true;
+    els.library.hidden = true;
+    els.sutras.hidden = true;
+    if (els.community) els.community.hidden = true;
   }
   function goHome() {
     hideAllScreens();
@@ -207,10 +210,11 @@
     renderSutraList();
     window.scrollTo({ top: 0 });
   }
-  function setActiveTab(name) {
-    if (els.tabHome) els.tabHome.classList.toggle("tab--active", name === "home");
-    if (els.tabLibraryNav) els.tabLibraryNav.classList.toggle("tab--active", name === "library");
-    if (els.tabSutras) els.tabSutras.classList.toggle("tab--active", name === "sutras");
+   function setActiveTab(name) {
+    els.tabHome.classList.toggle("tab--active", name === "home");
+    els.tabLibraryNav.classList.toggle("tab--active", name === "library");
+    els.tabSutras.classList.toggle("tab--active", name === "sutras");
+    if (els.tabCommunity) els.tabCommunity.classList.toggle("tab--active", name === "community");
   }
 
   function renderLibrary() {
